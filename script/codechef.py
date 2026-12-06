@@ -29,20 +29,19 @@ def updateReadme(solved_count):
 
         print("README.md updated successfully.")
     else:
-        print("Start or end marker not found in README.md.")
+        raise SystemExit("CodeChef data markers not found in README.md.")
 
 
 def fetch_codechef_solved_problems(username):
     # URL of the user's profile page
     url = f"https://www.codechef.com/users/{username}"
 
-    # Send a request to fetch the page content
-    response = requests.get(url)
-
-    # Check if the request was successful
-    if response.status_code != 200:
-        print(f"Failed to fetch the profile page. Status code: {response.status_code}")
-        return None
+    response = requests.get(
+        url,
+        headers={"User-Agent": "Mozilla/5.0"},
+        timeout=30,
+    )
+    response.raise_for_status()
 
     # Parse the page content using BeautifulSoup
     soup = BeautifulSoup(response.content, 'html.parser')
@@ -57,14 +56,13 @@ def fetch_codechef_solved_problems(username):
         total_solved = int(match.group(1))
         return total_solved
     else:
-        print("Total Problems Solved section not found.")
-        return None
+        raise ValueError("Total Problems Solved section not found on the CodeChef profile.")
 
-# Example usage
 username = "govinddwivedi"
-total_solved = fetch_codechef_solved_problems(username)
-if total_solved is not None:
-    print(f"[CodeChef] Total Problems Solved by {username}: {total_solved}")
-    updateReadme(total_solved)
-else:
-    print("Could not retrieve the total number of solved problems.")
+try:
+    total_solved = fetch_codechef_solved_problems(username)
+except (requests.RequestException, ValueError) as error:
+    raise SystemExit(f"Failed to retrieve CodeChef stats: {error}") from error
+
+print(f"[CodeChef] Total Problems Solved by {username}: {total_solved}")
+updateReadme(total_solved)
